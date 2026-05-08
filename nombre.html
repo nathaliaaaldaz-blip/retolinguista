@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retolingüista</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{
+  --bg:#FFF9E6;--pink:#FFE0EC;--pink2:#FF85A8;--pink3:#FF4F7E;
+  --yellow:#FFE57F;--yellow2:#FFD54F;--brown:#4A3728;--brown2:#7A5C47;
+  --green:#4CAF50;--red:#FF5252;--blue:#64B5F6;--blue2:#1E88E5;
+  --water:#42A5F5;--water2:#90CAF9;--purple:#AB47BC;
+  --shadow:0 4px 15px rgba(74,55,40,.12);
+  --shadow2:0 8px 30px rgba(74,55,40,.18);
+  --radius:18px;--radius2:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--brown);min-height:100vh;overflow-x:hidden;}
+h1,h2,h3,h4{font-family:'Fredoka',sans-serif;}
+
+/* ===== DECORACIONES FLOTANTES ===== */
+.bg-deco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.bg-deco span{position:absolute;display:block;border-radius:50%;opacity:.15;animation:flotar linear infinite;}
+@keyframes flotar{0%{transform:translateY(100vh) rotate(0deg);}100%{transform:translateY(-120px) rotate(360deg);}}
+
+/* ===== CONTENEDOR PRINCIPAL ===== */
+#app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:20px;min-height:100vh;}
+
+/* ===== PANTALLA INICIO ===== */
+.inicio-titulo{text-align:center;padding:30px 0 10px;font-size:clamp(2.2rem,6vw,3.5rem);color:var(--pink3);text-shadow:3px 3px 0 var(--yellow2),-1px -1px 0 #fff;letter-spacing:2px;}
+.inicio-sub{text-align:center;color:var(--brown2);font-size:1.05rem;margin-bottom:25px;font-weight:600;}
+.nivel-badge{text-align:center;margin-bottom:20px;}
+.nivel-badge span{display:inline-block;background:linear-gradient(135deg,var(--yellow),var(--yellow2));color:var(--brown);font-family:'Fredoka',sans-serif;font-weight:700;font-size:1rem;padding:8px 22px;border-radius:30px;box-shadow:var(--shadow);border:2px solid #FFC107;}
+.puntos-display{text-align:center;font-size:.9rem;color:var(--brown2);margin-bottom:20px;font-weight:600;}
+
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-bottom:30px;}
+.card{background:var(--pink);border-radius:var(--radius);padding:28px 22px;text-align:center;cursor:pointer;box-shadow:var(--shadow);border:3px solid transparent;transition:all .3s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,255,255,.25) 0%,transparent 60%);opacity:0;transition:opacity .3s;}
+.card:hover{transform:translateY(-6px) scale(1.02);border-color:var(--pink2);box-shadow:var(--shadow2);}
+.card:hover::before{opacity:1;}
+.card-icon{font-size:2.8rem;margin-bottom:12px;display:block;}
+.card h3{font-size:1.15rem;color:var(--brown);margin-bottom:6px;}
+.card p{font-size:.82rem;color:var(--brown2);line-height:1.4;}
+
+/* ===== MODAL DIFICULTAD ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(74,55,40,.45);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(4px);}
+.modal-overlay.active{opacity:1;pointer-events:all;}
+.modal{background:#fff;border-radius:var(--radius);padding:30px;max-width:420px;width:90%;box-shadow:var(--shadow2);transform:scale(.9);transition:transform .3s;}
+.modal-overlay.active .modal{transform:scale(1);}
+.modal h2{text-align:center;margin-bottom:6px;color:var(--pink3);font-size:1.5rem;}
+.modal .modal-sub{text-align:center;color:var(--brown2);font-size:.9rem;margin-bottom:20px;}
+.diff-btn{display:flex;align-items:center;gap:14px;width:100%;padding:14px 18px;margin-bottom:10px;border:2px solid #eee;border-radius:var(--radius2);background:#fff;cursor:pointer;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;color:var(--brown);transition:all .2s;}
+.diff-btn:hover:not(.locked){border-color:var(--pink2);background:var(--pink);transform:translateX(4px);}
+.diff-btn.locked{opacity:.5;cursor:not-allowed;background:#f5f5f5;}
+.diff-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;}
+.diff-dot.sencillo{background:var(--green);}
+.diff-dot.normal{background:var(--yellow2);}
+.diff-dot.legendario{background:var(--red);}
+.diff-lock{margin-left:auto;color:var(--brown2);font-size:.85rem;}
+.diff-games{font-size:.75rem;color:var(--brown2);font-weight:400;}
+.modal-close{display:block;margin:10px auto 0;background:none;border:none;color:var(--brown2);cursor:pointer;font-size:.95rem;font-family:'Nunito',sans-serif;font-weight:600;text-decoration:underline;}
+
+/* ===== PANTALLA JUEGO COMÚN ===== */
+.game-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.game-header h2{font-size:1.3rem;color:var(--pink3);}
+.btn-back{background:var(--pink);border:none;border-radius:var(--radius2);padding:8px 16px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:.9rem;color:var(--brown);transition:all .2s;}
+.btn-back:hover{background:var(--pink2);color:#fff;}
+.timer-bar{width:100%;height:10px;background:#eee;border-radius:10px;overflow:hidden;margin-bottom:18px;}
+.timer-fill{height:100%;border-radius:10px;transition:width .3s linear;background:linear-gradient(90deg,var(--green),var(--yellow2));}
+.timer-fill.danger{background:linear-gradient(90deg,var(--red),var(--yellow2));}
+.score-float{position:fixed;top:20px;right:20px;background:var(--yellow);color:var(--brown);font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.1rem;padding:8px 18px;border-radius:30px;box-shadow:var(--shadow);z-index:50;transition:transform .2s;}
+.score-float.pop{animation:popAnim .4s ease;}
+@keyframes popAnim{0%{transform:scale(1);}50%{transform:scale(1.25);}100%{transform:scale(1);}}
+
+/* ===== MINIJUEGO 1: BUSCA ERRORES ===== */
+.mj1-prompt{text-align:center;font-size:1.2rem;font-weight:700;color:var(--brown);margin-bottom:12px;}
+.mj1-scene{position:relative;width:100%;max-width:320px;height:280px;margin:0 auto 20px;background:linear-gradient(180deg,#E3F2FD 0%,#BBDEFB 100%);border-radius:var(--radius);overflow:hidden;border:3px solid #90CAF9;}
+.mj1-water{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(180deg,var(--water2),var(--water));height:0%;transition:height .15s linear;border-radius:0 0 14px 14px;z-index:2;}
+.mj1-water::before{content:'';position:absolute;top:-8px;left:0;right:0;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 30'%3E%3Cpath d='M0 15 Q75 0 150 15 T300 15 T450 15 T600 15 T750 15 T900 15 T1050 15 T1200 15 V30 H0Z' fill='%2390CAF9'/%3E%3C/svg%3E") repeat-x;background-size:300px 16px;animation:olas 2s linear infinite;}
+@keyframes olas{0%{background-position-x:0;}100%{background-position-x:300px;}}
+.mj1-character{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:1;transition:opacity .5s;}
+.mj1-burbujas{position:absolute;z-index:3;pointer-events:none;}
+.burbuja{position:absolute;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.6);animation:subir 1.5s ease-out forwards;}
+@keyframes subir{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-80px) scale(.3);}}
+.mj1-ghost{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:4;opacity:0;transition:opacity .5s;font-size:2rem;}
+.mj1-ghost.show{opacity:1;animation:ghostFloat 2s ease-in-out infinite;}
+@keyframes ghostFloat{0%,100%{transform:translate(-50%,-50%) translateY(0);}50%{transform:translate(-50%,-50%) translateY(-10px);}}
+
+.mj1-options{display:flex;flex-direction:column;gap:10px;max-width:400px;margin:0 auto;}
+.opt-btn{padding:14px 20px;border:3px solid #e0e0e0;border-radius:var(--radius2);background:#fff;cursor:pointer;font-family:'Nunito',sans-serif;font-size:1.15rem;font-weight:700;color:var(--brown);text-align:center;transition:all .2s;position:relative;overflow:hidden;}
+.opt-btn:hover{border-color:var(--pink2);background:var(--pink);transform:scale(1.02);}
+.opt-btn.correct{border-color:var(--green);background:#E8F5E9;color:var(--green);animation:correctPulse .5s;}
+.opt-btn.wrong{border-color:var(--red);background:#FFEBEE;color:var(--red);animation:wrongShake .4s;}
+.opt-btn.reveal-correct{border-color:var(--green);background:#E8F5E9;color:var(--green);}
+@keyframes correctPulse{0%{transform:scale(1);}50%{transform:scale(1.05);}100%{transform:scale(1);}}
+@keyframes wrongShake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+
+/* ===== MINIJUEGO 2: ALQUIMIA ===== */
+.mj2-container{display:flex;flex-direction:column;align-items:center;}
+.mj2-sentence{text-align:center;font-size:1.25rem;font-weight:700;color:var(--brown);margin-bottom:16px;padding:18px;background:#fff;border-radius:var(--radius2);box-shadow:var(--shadow);width:100%;min-height:60px;line-height:1.6;transition:all .5s;}
+.mj2-sentence.blur{filter:blur(3px);opacity:.6;}
+.mj2-sentence.expanded{font-size:1.35rem;transform:scale(1.03);}
+.mj2-cauldron{position:relative;width:180px;height:160px;margin-bottom:20px;}
+.cauldron-svg{width:100%;height:100%;}
+.cauldron-liquid{transition:fill .5s;}
+.cauldron-bubble{animation:caulBubble 1.5s ease-in-out infinite;}
+@keyframes caulBubble{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+.cauldron-fire{animation:fireFlicker .3s ease-in-out infinite alternate;}
+@keyframes fireFlicker{0%{transform:scaleY(1);}100%{transform:scaleY(1.15);}}
+.cauldron-word-drop{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-weight:800;font-size:1.3rem;color:#fff;text-shadow:1px 1px 3px rgba(0,0,0,.4);opacity:0;animation:dropIn .6s ease-in forwards;pointer-events:none;}
+@keyframes dropIn{0%{opacity:1;top:-30px;}100%{opacity:0;top:60px;}}
+.mj2-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:450px;}
+.mj2-options .opt-btn{font-size:1.05rem;padding:12px 10px;}
+.mj2-options .opt-btn.hidden-opt{opacity:0;pointer-events:none;transform:scale(.8);}
+.mj2-options .opt-btn.fade-in{animation:fadeInOpt .4s ease forwards;}
+@keyframes fadeInOpt{0%{opacity:0;transform:scale(.8);}100%{opacity:1;transform:scale(1);}}
+
+/* ===== MINIJUEGO 3: LINGÜISTA ===== */
+.mj3-progress{display:flex;gap:8px;margin-bottom:18px;justify-content:center;}
+.mj3-dot{width:14px;height:14px;border-radius:50%;background:#ddd;transition:all .3s;}
+.mj3-dot.active{background:var(--pink2);transform:scale(1.2);}
+.mj3-dot.done-ok{background:var(--green);}
+.mj3-dot.done-fail{background:var(--red);}
+.mj3-question{background:#fff;padding:24px;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px;text-align:center;}
+.mj3-question p{font-size:1.15rem;font-weight:700;line-height:1.5;}
+.mj3-options{display:flex;flex-direction:column;gap:10px;max-width:500px;margin:0 auto 16px;}
+.mj3-options .opt-btn{font-size:1rem;text-align:left;padding:13px 18px;}
+.hint-btn{display:flex;align-items:center;gap:8px;margin:0 auto;padding:10px 24px;background:linear-gradient(135deg,var(--yellow),var(--yellow2));border:2px solid #FFC107;border-radius:30px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:.95rem;color:var(--brown);transition:all .2s;box-shadow:var(--shadow);}
+.hint-btn:hover{transform:scale(1.05);box-shadow:var(--shadow2);}
+.hint-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.hint-btn i{font-size:1.1rem;}
+.opt-btn.eliminated{opacity:.35;text-decoration:line-through;pointer-events:none;}
+.opt-btn.letter-hint{border-color:var(--blue2);background:#E3F2FD;}
+.mj3-result{text-align:center;padding:20px;font-size:1.1rem;font-weight:700;color:var(--green);}
+.mj3-result.fail{color:var(--red);}
+
+/* ===== PANTALLA RESULTADOS ===== */
+.resultados{background:#fff;border-radius:var(--radius);padding:35px;box-shadow:var(--shadow2);text-align:center;max-width:450px;margin:40px auto;}
+.resultados h2{font-size:1.8rem;margin-bottom:8px;}
+.resultados .res-emoji{font-size:3.5rem;margin-bottom:12px;display:block;}
+.resultados .res-puntos{font-size:2rem;font-weight:800;color:var(--pink3);font-family:'Fredoka',sans-serif;margin:10px 0;}
+.resultados .res-stats{display:flex;flex-direction:column;gap:6px;margin:16px 0;font-size:.95rem;color:var(--brown2);}
+.resultados .res-stats span{font-weight:700;color:var(--brown);}
+.resultados .btn-retry{display:inline-block;padding:12px 32px;background:var(--pink2);color:#fff;border:none;border-radius:30px;font-family:'Fredoka',sans-serif;font-size:1.1rem;cursor:pointer;transition:all .2s;margin-top:10px;}
+.resultados .btn-retry:hover{background:var(--pink3);transform:scale(1.05);}
+
+/* ===== FEEDBACK FLOTANTE ===== */
+.feedback-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);font-family:'Fredoka',sans-serif;font-size:2.5rem;font-weight:700;z-index:200;pointer-events:none;animation:toastAnim .8s ease forwards;}
+@keyframes toastAnim{0%{transform:translate(-50%,-50%) scale(0);opacity:0;}30%{transform:translate(-50%,-50%) scale(1.2);opacity:1;}60%{transform:translate(-50%,-50%) scale(1);opacity:1;}100%{transform:translate(-50%,-50%) scale(.8);opacity:0;}}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:600px){
+  #app{padding:12px;}
+  .cards-grid{grid-template-columns:1fr;}
+  .mj2-options{grid-template-columns:1fr;}
+  .mj1-scene{height:220px;max-width:260px;}
+  .inicio-titulo{font-size:2rem;}
+  .score-float{top:10px;right:10px;font-size:.9rem;padding:6px 12px;}
+}
+
+/* ===== UTILIDADES ===== */
+.hidden{display:none!important;}
+.text-center{text-align:center;}
+.mt-2{margin-top:16px;}
+
+/* ===== REDUCCIÓN MOVIMIENTO ===== */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-deco" id="bgDeco"></div>
+<div id="app"></div>
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+// ==========================================
+// ESTADO Y PERSISTENCIA
+// ==========================================
+const CLAVE = 'retolinguista_v2';
+let estado = {
+  puntos: 0,
+  nivel: 1,
+  partidas: {
+    buscaErrores: { sencillo: 0, normal: 0, legendario: 0 },
+    alquimia: { sencillo: 0, normal: 0, legendario: 0 },
+    linguista: { sencillo: 0, normal: 0, legendario: 0 }
+  }
+};
+
+function cargarEstado() {
+  try {
+    const saved = localStorage.getItem(CLAVE);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      estado = { ...estado, ...parsed };
+      // Asegurar estructura completa
+      for (let mj of ['buscaErrores', 'alquimia', 'linguista']) {
+        if (!estado.partidas[mj]) estado.partidas[mj] = { sencillo: 0, normal: 0, legendario: 0 };
+        for (let d of ['sencillo', 'normal', 'legendario']) {
+          if (typeof estado.partidas[mj][d] !== 'number') estado.partidas[mj][d] = 0;
+        }
+      }
+    }
+  } catch(e) { /* ignorar */ }
+}
+
+function guardarEstado() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch(e) {}
+}
+
+function estaDesbloqueado(mj, diff) {
+  if (diff === 'sencillo') return true;
+  if (diff === 'normal') return estado.partidas[mj].sencillo >= 3;
+  if (diff === 'legendario') return estado.partidas[mj].normal >= 3;
+  return false;
+}
+
+const UMBRALES_NIVEL = [0, 500, 1500, 3000, 5000, 8000, 12000, 17000, 23000, 30000, 999999];
+function calcularNivel() {
+  for (let i = 1; i <= 10; i++) {
+    if (estado.puntos < UMBRALES_NIVEL[i]) return i;
+  }
+  return 10;
+}
+
+function agregarPuntos(pts) {
+  estado.puntos = Math.max(0, estado.puntos + pts);
+  estado.nivel = calcularNivel();
+  guardarEstado();
+  const el = document.getElementById('scoreFloat');
+  if (el) { el.textContent = estado.puntos + ' pts'; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+}
+
+// ==========================================
+// BANCO DE PREGUNTAS
+// ==========================================
+const P_BUSCA = [
+  // SENCILLO
+  {d:'sencillo',c:'vaca',o:['baca','vaca','vacca']},
+  {d:'sencillo',c:'hierro',o:['ierro','hierro','yerro']},
+  {d:'sencillo',c:'bueno',o:['vueno','bueno','buemo']},
+  {d:'sencillo',c:'hacer',o:['aser','hacer','haser']},
+  {d:'sencillo',c:'ventana',o:['bentana','ventana','ventaña']},
+  {d:'sencillo',c:'caballo',o:['cavallo','caballo','cabayo']},
+  {d:'sencillo',c:'hermana',o:['ermana','hermana','jermana']},
+  {d:'sencillo',c:'huevo',o:['uego','huevo','güevo']},
+  {d:'sencillo',c:'vino',o:['bino','vino','vinno']},
+  {d:'sencillo',c:'hablar',o:['ablar','hablar','habrlar']},
+  {d:'sencillo',c:'cobrar',o:['covrar','cobrar','cobar']},
+  {d:'sencillo',c:'hormiga',o:['ormiga','hormiga','jormiga']},
+  {d:'sencillo',c:'buscar',o:['vuscar','buscar','busquar']},
+  {d:'sencillo',c:'botella',o:['votella','botella','botélla']},
+  {d:'sencillo',c:'hoy',o:['oy','hoy','goy']},
+  // NORMAL
+  {d:'normal',c:'ciudad',o:['siudad','ciudad','ziudad']},
+  {d:'normal',c:'jabón',o:['jabon','jabón','jahón']},
+  {d:'normal',c:'relojero',o:['relojero','reloxero','relogero']},
+  {d:'normal',c:'cazador',o:['casador','cazador','cazadr']},
+  {d:'normal',c:'pájaro',o:['pajaro','pájaro','paharo']},
+  {d:'normal',c:'girar',o:['jirar','girar','guirar']},
+  {d:'normal',c:'música',o:['musica','música','musíca']},
+  {d:'normal',c:'brillante',o:['brilliante','brillante','briyante']},
+  {d:'normal',c:'jirafa',o:['girafa','jirafa','hirafa']},
+  {d:'normal',c:'género',o:['genero','género','jenéro']},
+  {d:'normal',c:'tejer',o:['teger','tejer','texer']},
+  {d:'normal',c:'lápiz',o:['lapiz','lápiz','lapíz']},
+  {d:'normal',c:'suscripción',o:['suscripcion','suscripción','suscripcción']},
+  {d:'normal',c:'cigarrillo',o:['zigarrillo','cigarrillo','cigarillo']},
+  {d:'normal',c:'ejército',o:['egército','ejército','exército']},
+  // LEGENDARIO
+  {d:'legendario',c:'exquisito',o:['exquivisito','exquisito','equisito']},
+  {d:'legendario',c:'desvanecer',o:['desbvanecer','desvanecer','desbanecer']},
+  {d:'legendario',c:'horror',o:['orror','horror','hrror']},
+  {d:'legendario',c:'adversario',o:['adbersario','adversario','adverssario']},
+  {d:'legendario',c:'próximo',o:['proximo','próximo','proxímo']},
+  {d:'legendario',c:'convivir',o:['conbivir','convivir','conbiir']},
+  {d:'legendario',c:'herejía',o:['erejía','herejía','heregia']},
+  {d:'legendario',c:'vehemencia',o:['behemencia','vehemencia','veemencia']},
+  {d:'legendario',c:'subyugar',o:['subyugar','subjuguar','subiugar']},
+  {d:'legendario',c:'prohibir',o:['proibir','prohibir','prohivir']},
+  {d:'legendario',c:'desahucio',o:['desaucio','desahucio','desahuio']},
+  {d:'legendario',c:'controversia',o:['controversia','controbersia','controvérsia']},
+  {d:'legendario',c:'inhibir',o:['inibbir','inhibir','inihibir']},
+  {d:'legendario',c:'advirtió',o:['abirtió','advirtió','advirtio']},
+  {d:'legendario',c:'sinvergüenza',o:['sinverguenza','sinvergüenza','sinbvergüenza']},
+];
+
+const P_ALQUIMIA = [
+  // SENCILLO
+  {d:'sencillo',s:'___ casa es muy grande',o:['La','El','Lo','Las'],r:0},
+  {d:'sencillo',s:'Los niños ___ al parque ayer',o:['van','fueron','iban','irán'],r:1},
+  {d:'sencillo',s:'___ libros están sobre la mesa',o:['Los','Las','Unos','Unas'],r:0},
+  {d:'sencillo',s:'María ___ una carta a su madre',o:['escribió','escribio','escrivió','escribióo'],r:0},
+  {d:'sencillo',s:'¿___ visto mi teléfono?',o:['Has','Haz','Ay','He'],r:0},
+  {d:'sencillo',s:'El perro ___ en el jardín',o:['está','esta','asta','hasta'],r:0},
+  {d:'sencillo',s:'Nosotros ___ mexicanos',o:['somos','somo','sommos','son'],r:0},
+  {d:'sencillo',s:'___ agua está fría',o:['El','La','Lo','Los'],r:0},
+  {d:'sencillo',s:'Tú ___ muy inteligente',o:['eres','erres','hers','es'],r:0},
+  {d:'sencillo',s:'Ellos ___ a la escuela caminando',o:['caminan','camina','caminamos','caminais'],r:0},
+  {d:'sencillo',s:'Yo ___ pan todas las mañanas',o:['como','como','como','combe'],r:0},
+  {d:'sencillo',s:'___ gatos duermen en el sofá',o:['Los','Las','Un','Unas'],r:0},
+  // NORMAL
+  {d:'normal',s:'Si ___ estudiado, habría aprobado',o:['hubiera','ubiera','uviera','hubieses'],r:0},
+  {d:'normal',s:'Aún no ___ llegado los invitados',o:['han','an','ha','hán'],r:0},
+  {d:'normal',s:'Me gustaría que ___ aquí mañana',o:['vengas','vienes','venís','vengas'],r:0},
+  {d:'normal',s:'Los alumnos ___ el examen cuando sonó el timbre',o:['hacían','hacian','hazían','asían'],r:0},
+  {d:'normal',s:'No ___ nada desde ayer',o:['he comido','e comido','he comído','ha comido'],r:0},
+  {d:'normal',s:'Dime ___ quieres ir',o:['adónde','a donde','adonde','a dónde'],r:0},
+  {d:'normal',s:'Los dos hermanos se ___ mucho',o:['parecen','parcen','parecén','paresen'],r:0},
+  {d:'normal',s:'Ojalá ___ pronto',o:['llegue','llega','llegué','llegara'],r:0},
+  {d:'normal',s:'El libro que ___ es muy interesante',o:['leí','lei','ley','leyó'],r:0},
+  {d:'normal',s:'Esa es la persona a ___ llamé ayer',o:['quien','quién','que','cuál'],r:0},
+  {d:'normal',s:'Si tuviera dinero, ___ de viaje',o:['iría','iva','iria','fuiría'],r:0},
+  {d:'normal',s:'___ muchos años que no te veo',o:['Hace','Ace','Haz','Haze'],r:0},
+  // LEGENDARIO
+  {d:'legendario',s:'A pesar de ___ llovido, salimos',o:['haber','aber','habér','haver'],r:0},
+  {d:'legendario',s:'Le ___ la carta a quien correspondía',o:['envié','enbié','envie','enbie'],r:0},
+  {d:'legendario',s:'Es un _____ difícil de resolver',o:['problema','porblema','probléma','problemba'],r:0},
+  {d:'legendario',s:'Dijeron que ___ sido un error',o:['había','abía','havía','habia'],r:0},
+  {d:'legendario',s:'Se ___ que el resultado será positivo',o:['espera','esperá','espara','ezpera'],r:0},
+  {d:'legendario',s:'El poema ___ por un autor desconocido',o:['fue escrito','fué escrito','fue escrito','fue escrrito'],r:0},
+  {d:'legendario',s:'No me ___ cuenta de tu llegada',o:['di','dí','dei','dih'],r:0},
+  {d:'legendario',s:'La reunión ___ a las tres de la tarde',o:['comenzará','comenzara','comensará','comenzaráa'],r:0},
+  {d:'legendario',s:'Hubo muchas personas que ___ opinar',o:['quisieron','quixieron','quisiérón','quizeron'],r:0},
+  {d:'legendario',s:'Contra más ___ , más aprendes',o:['lees','lees','leyes','lées'],r:0},
+  {d:'legendario',s:'Aún ___ personas que no saben leer',o:['hay','ay','ahay','hai'],r:0},
+  {d:'legendario',s:'El hecho de ___ llegado temprano me sorprendió',o:['haber','aber','habér','haver'],r:0},
+];
+
+const P_LINGUISTA = [
+  // SENCILLO
+  {d:'sencillo',q:'¿En cuál de estas palabras hay un diptongo?',o:['país','agua','león','caída'],r:1},
+  {d:'sencillo',q:'La palabra "camión" es:',o:['Aguda','Grave','Esdrújula','Sobresdrújula'],r:0},
+  {d:'sencillo',q:'¿Cuál es el sinónimo de "grande"?',o:['pequeño','enorme','estrecho','delicado'],r:1},
+  {d:'sencillo',q:'¿Cuál de estas palabras se escribe con "b"?',o:['vaca','boca','cavar','llavar'],r:1},
+  {d:'sencillo',q:'¿Cuál es el antónimo de "alegre"?',o:['contento','triste','furioso','callado'],r:1},
+  {d:'sencillo',q:'La palabra "lúcido" es:',o:['Aguda','Grave','Esdrújula','Sobresdrújula'],r:2},
+  {d:'sencillo',q:'¿Cuál palabra lleva "h" inicial?',o:['ola','hola','ora','ala'],r:1},
+  {d:'sencillo',q:'Un signo de exclamación se usa para:',o:['Preguntar','Expresar sorpresa o emoción','Enumerar elementos','Separar ideas'],r:1},
+  {d:'sencillo',q:'¿Cuál es sinónimo de "rápido"?',o:['lento','veloz','pesado','oscuro'],r:1},
+  {d:'sencillo',q:'La palabra "sofá" es:',o:['Aguda','Grave','Esdrújula','Sobresdrújula'],r:0},
+  {d:'sencillo',q:'¿Cuál se escribe con "v"?',o:['ballena','vacío','caballo','barco'],r:1},
+  {d:'sencillo',q:'¿Cuántas sílabas tiene "murciélago"?',o:['tres','cuatro','cinco','seis'],r:1},
+  // NORMAL
+  {d:'normal',q:'¿Cuál es un hiato?',o:['Dos vocales cerradas juntas','Dos vocales abiertas juntas','Dos vocales que se separan en sílabas distintas','Tres vocales seguidas'],r:2},
+  {d:'normal',q:'La palabra "médico" lleva tilde porque es:',o:['Aguda terminada en vocal','Grave terminada en vocal','Esdrújula','Sobresdrújula'],r:2},
+  {d:'normal',q:'¿Cuál es sinónimo de "incipiente"?',o:['terminado','comenzante','antiguo','lejano'],r:1},
+  {d:'normal',q:'En "Los niños comen fruta", el sujeto es:',o:['Los niños','comen','fruta','fruta y comen'],r:0},
+  {d:'normal',q:'¿Qué tipo de oración es "¿Dónde vives?"?',o:['Enunciativa','Interrogativa','Exclamativa','Imperativa'],r:1},
+  {d:'normal',q:'La sílaba tónica de "papel" es:',o:['pa','pel','pa-pel','lapel'],r:1},
+  {d:'normal',q:'¿Cuál se escribe con "g"?',o:['jerarquía','gira','jirafa','jinete'],r:1},
+  {d:'normal',q:'Un triptongo está formado por:',o:['Tres vocales cerradas','Una abierta entre dos cerradas','Tres vocales abiertas','Dos cerradas y una abierta'],r:1},
+  {d:'normal',q:'¿Cuál es antónimo de "anterior"?',o:['previo','posterior','primero','inicial'],r:1},
+  {d:'normal',q:'La palabra "éxito" es:',o:['Aguda','Grave','Esdrújula','Sobresdrújula'],r:0},
+  {d:'normal',q:'¿Cuál oración es imperativa?',o:['Hace frío hoy','Cierra la puerta','¿Qué hora es?','Qué alegría verte'],r:1},
+  {d:'normal',q:'El artículo determinado en "Las flores" es:',o:['La','Las','Los','Unas'],r:1},
+  // LEGENDARIO
+  {d:'legendario',q:'¿Cuál de estas palabras presenta un hiato?',o:['causa','país','puerta','ciudad'],r:1},
+  {d:'legendario',q:'La palabra "heterogéneo" es:',o:['Aguda','Grave','Esdrújula','Sobresdrújula'],r:2},
+  {d:'legendario',q:'¿Cuál es antónimo de "efímero"?',o:['pasajero','perenne','breve','fugaz'],r:1},
+  {d:'legendario',q:'En "Diles que vengan pronto", la modalidad es:',o:['Enunciativa','Interrogativa','Exclamativa','Imperativa'],r:3},
+  {d:'legendario',q:'¿Cuál palabra lleva "v" correctamente?',o:['rebelión','revelación','reberlación','revelsión'],r:1},
+  {d:'legendario',q:'El artículo neutro "lo" se usa para:',o:['Sustantivar adjetivos','Referirse a cosas concretas','Reemplazar nombres masculinos','Indicar posesión'],r:0},
+  {d:'legendario',q:'¿En qué caso se usa "porque" junto?',o:['Causa','Finalidad','Interrogación','Condición'],r:0},
+  {d:'legendario',q:'La palabra "química" se clasifica como:',o:['Aguda','Grave','Esdrújula','Sobresdrújula'],r:2},
+  {d:'legendario',q:'¿Cuál palabra contiene un triptongo?',o:['uruguay','país','caída','aéreo'],r:0},
+  {d:'legendario',q:'En "Mesorregión", la sílaba tónica es:',o:['Me','so','re','gión'],r:3},
+  {d:'legendario',q:'¿Cuál es sinónimo de "inconmensurable"?',o:['pequeño','enorme','medible','inmenso'],r:3},
+  {d:'legendario',q:'"Porque" se escribe separado "por qué" cuando:',o:['Indica causa','Es interrogativo o exclamativo','Indica finalidad','Explica consecuencia'],r:1},
+];
+
+// ==========================================
+// PERSONAJES SVG
+// ==========================================
+function svgPersonaje(expresion = 'normal') {
+  const bocas = {
+    normal: '<path d="M50 62 Q60 68 70 62" stroke="#4A3728" fill="none" stroke-width="2.2" stroke-linecap="round"/>',
+    feliz: '<path d="M47 60 Q60 74 73 60" stroke="#4A3728" fill="none" stroke-width="2.2" stroke-linecap="round"/>',
+    triste: '<path d="M47 67 Q60 58 73 67" stroke="#4A3728" fill="none" stroke-width="2.2" stroke-linecap="round"/>',
+    preocupado: '<ellipse cx="60" cy="66" rx="6" ry="5" fill="#4A3728"/>',
+    muerto: '<line x1="46" y1="57" x2="54" y2="65" stroke="#4A3728" stroke-width="2.5" stroke-linecap="round"/><line x1="54" y1="57" x2="46" y2="65" stroke="#4A3728" stroke-width="2.5" stroke-linecap="round"/><line x1="66" y1="57" x2="74" y2="65" stroke="#4A3728" stroke-width="2.5" stroke-linecap="round"/><line x1="74" y1="57" x2="66" y2="65" stroke="#4A3728" stroke-width="2.5" stroke-linecap="round"/>',
+    asustado: '<ellipse cx="60" cy="66" rx="5" ry="7" fill="#4A3728"/>'
+  };
+  const cejas = {
+    normal: '<line x1="43" y1="40" x2="55" y2="38" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/><line x1="65" y1="38" x2="77" y2="40" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/>',
+    triste: '<line x1="43" y1="37" x2="55" y2="40" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/><line x1="65" y1="40" x2="77" y2="37" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/>',
+    preocupado: '<line x1="43" y1="36" x2="55" y2="39" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/><line x1="65" y1="39" x2="77" y2="36" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/>',
+    muerto: '<line x1="43" y1="39" x2="55" y2="39" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/><line x1="65" y1="39" x2="77" y2="39" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/>',
+    asustado: '<line x1="43" y1="34" x2="55" y2="38" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/><line x1="65" y1="38" x2="77" y2="34" stroke="#6D4C30" stroke-width="2" stroke-linecap="round"/>'
+  };
+  const b = bocas[expresion] || bocas.normal;
+  const cb = cejas[expresion] || cejas.normal;
+  const ojosMuerto = expresion === 'muerto' ? '' : '<circle cx="49" cy="46" r="2" fill="#fff"/><circle cx="71" cy="46" r="2" fill="#fff"/>';
+  return `<svg viewBox="0 0 120 220" width="90" height="165" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="60" cy="30" rx="36" ry="18" fill="#8B5E3C"/>
+    <circle cx="60" cy="48" r="30" fill="#FFD5C2"/>
+    ${cb}
+    <circle cx="48" cy="46" r="5" fill="#4A3728"/>${ojosMuerto}
+    <circle cx="72" cy="46" r="5" fill="#4A3728"/>${ojosMuerto}
+    <circle cx="38" cy="56" r="6" fill="#FFB5B5" opacity=".45"/>
+    <circle cx="82" cy="56" r="6" fill="#FFB5B5" opacity=".45"/>
+    ${b}
+    <rect x="36" y="82" width="48" height="52" rx="8" fill="#FF85A8"/>
+    <line x1="36" y1="96" x2="16" y2="118" stroke="#FFD5C2" stroke-width="9" stroke-linecap="round"/>
+    <line x1="84" y1="96" x2="104" y2="118" stroke="#FFD5C2" stroke-width="9" stroke-linecap="round"/>
+    <rect x="40" y="134" width="14" height="58" rx="6" fill="#5B8CDB"/>
+    <rect x="66" y="134" width="14" height="58" rx="6" fill="#5B8CDB"/>
+    <ellipse cx="46" cy="194" rx="12" ry="6" fill="#4A3728"/>
+    <ellipse cx="74" cy="194" rx="12" ry="6" fill="#4A3728"/>
+  </svg>`;
+}
+
+function svgCaldero(color = '#9C27B0') {
+  return `<svg viewBox="0 0 200 180" width="180" height="160" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="100" cy="50" rx="70" ry="18" fill="${color}" opacity=".3" class="cauldron-bubble"/>
+    <ellipse cx="80" cy="42" rx="8" ry="8" fill="${color}" opacity=".2" class="cauldron-bubble" style="animation-delay:.5s"/>
+    <ellipse cx="120" cy="44" rx="6" ry="6" fill="${color}" opacity=".25" class="cauldron-bubble" style="animation-delay:1s"/>
+    <path d="M30 65 Q30 160 100 160 Q170 160 170 65" fill="${color}" stroke="#6A1B9A" stroke-width="3" class="cauldron-liquid"/>
+    <ellipse cx="100" cy="65" rx="70" ry="18" fill="${color}" stroke="#6A1B9A" stroke-width="3"/>
+    <ellipse cx="100" cy="65" rx="55" ry="12" fill="#4A148C" opacity=".3"/>
+    <line x1="28" y1="70" x2="10" y2="55" stroke="#5D4037" stroke-width="5" stroke-linecap="round"/>
+    <line x1="172" y1="70" x2="190" y2="55" stroke="#5D4037" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="70" cy="172" rx="18" ry="8" fill="#FF9800" opacity=".7" class="cauldron-fire"/>
+    <ellipse cx="100" cy="174" rx="22" ry="10" fill="#FFC107" opacity=".8" class="cauldron-fire" style="animation-delay:.15s"/>
+    <ellipse cx="130" cy="172" rx="18" ry="8" fill="#FF9800" opacity=".7" class="cauldron-fire" style="animation-delay:.3s"/>
+  </svg>`;
+}
+
+// ==========================================
+// DECORACIONES DE FONDO
+// ==========================================
+function crearDecoFondo() {
+  const container = document.getElementById('bgDeco');
+  const formas = ['#FF85A8','#FFE57F','#64B5F6','#AB47BC','#FFB74D','#81C784'];
+  let html = '';
+  for (let i = 0; i < 18; i++) {
+    const size = 10 + Math.random() * 30;
+    const left = Math.random() * 100;
+    const dur = 12 + Math.random() * 20;
+    const delay = Math.random() * dur;
+    const color = formas[i % formas.length];
+    html += `<span style="width:${size}px;height:${size}px;background:${color};left:${left}%;animation-duration:${dur}s;animation-delay:-${delay}s;"></span>`;
+  }
+  container.innerHTML = html;
+}
+
+// ==========================================
+// UTILIDADES UI
+// ==========================================
+function mezclar(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function mostrarToast(texto, color) {
+  const t = document.createElement('div');
+  t.className = 'feedback-toast';
+  t.style.color = color;
+  t.textContent = texto;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 900);
+}
+
+function mostrarModal(html) {
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function ocultarModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+// ==========================================
+// NAVEGACIÓN DE PANTALLAS
+// ==========================================
+const app = document.getElementById('app');
+
+function mostrarInicio() {
+  estado.nivel = calcularNivel();
+  const ptsSiguiente = UMBRALES_NIVEL[estado.nivel] || '---';
+  app.innerHTML = `
+    <h1 class="inicio-titulo">RETOLINGÜISTA</h1>
+    <p class="inicio-sub">Domina la ortografia y la gramatica</p>
+    <div class="nivel-badge"><span>Nivel ${estado.nivel} de diez</span></div>
+    <p class="puntos-display">${estado.puntos} puntos &mdash; Siguiente nivel: ${ptsSiguiente} pts</p>
+    <div class="cards-grid">
+      <div class="card" onclick="abrirDificultad('buscaErrores')" role="button" tabindex="0" aria-label="Busca los errores">
+        <span class="card-icon"><i class="fas fa-search"></i></span>
+        <h3>Busca los errores</h3>
+        <p>Elige la palabra correcta antes de que el agua suba</p>
+      </div>
+      <div class="card" onclick="abrirDificultad('alquimia')" role="button" tabindex="0" aria-label="Alquimia de la gramatica">
+        <span class="card-icon"><i class="fas fa-flask"></i></span>
+        <h3>Alquimia de la gramatica</h3>
+        <p>Completa las oraciones en el caldero magico</p>
+      </div>
+      <div class="card" onclick="abrirDificultad('linguista')" role="button" tabindex="0" aria-label="Quieres ser linguista">
+        <span class="card-icon"><i class="fas fa-brain"></i></span>
+        <h3>Quieres ser linguista?</h3>
+        <p>Demuestra todo lo que sabes sobre el lenguaje</p>
+      </div>
+    </div>
+  `;
+}
+
+function abrirDificultad(mj) {
+  const nombres = { buscaErrores: 'Busca los errores', alquimia: 'Alquimia de la gramatica', linguista: 'Quieres ser linguista?' };
+  let html = `<h2>${nombres[mj]}</h2><p class="modal-sub">Elige la dificultad</p>`;
+  const diffs = [
+    { key: 'sencillo', label: 'Sencillo', cls: 'sencillo' },
+    { key: 'normal', label: 'Normal', cls: 'normal' },
+    { key: 'legendario', label: 'Legendario', cls: 'legendario' }
+  ];
+  diffs.forEach(d => {
+    const unlocked = estaDesbloqueado(mj, d.key);
+    const played = estado.partidas[mj][d.key];
+    const lockIcon = unlocked ? '' : '<i class="fas fa-lock diff-lock"></i>';
+    const gamesInfo = unlocked ? `<span class="diff-games">${played} partidas jugadas</span>` : '';
+    html += `<button class="diff-btn ${unlocked ? '' : 'locked'}" ${unlocked ? `onclick="iniciarJuego('${mj}','${d.key}')"` : ''}>
+      <span class="diff-dot ${d.cls}"></span>
+      <span>${d.label}</span>
+      ${gamesInfo}${lockIcon}
+    </button>`;
+  });
+  html += `<button class="modal-close" onclick="ocultarModal()">Cancelar</button>`;
+  mostrarModal(html);
+}
+
+// ==========================================
+// MINIJUEGO 1: BUSCA LOS ERRORES
+// ==========================================
+let mj1State = {};
+
+function iniciarJuego(mj, diff) {
+  ocultarModal();
+  if (mj === 'buscaErrores') iniciarMJ1(diff);
+  else if (mj === 'alquimia') iniciarMJ2(diff);
+  else if (mj === 'linguista') iniciarMJ3(diff);
+}
+
+function iniciarMJ1(diff) {
+  const preguntas = mezclar(P_BUSCA.filter(p => p.d === diff));
+  const ptsCorrecto = diff === 'sencillo' ? 100 : diff === 'normal' ? 200 : 300;
+  const ptsPenalty = diff === 'sencillo' ? -30 : diff === 'normal' ? -60 : -100;
+  const totalPreg = Math.min(preguntas.length, 10);
+
+  mj1State = { diff, preguntas, idx: 0, aciertos: 0, fallos: 0, ptsCorrecto, ptsPenalty, totalPreg, timerID: null, waterID: null, aguaPct: 0, respondido: false };
+
+  app.innerHTML = `
+    <div class="score-float" id="scoreFloat">${estado.puntos} pts</div>
+    <div class="game-header">
+      <button class="btn-back" onclick="confirmarSalir()"><i class="fas fa-arrow-left"></i> Salir</button>
+      <h2><i class="fas fa-search"></i> Busca los errores</h2>
+      <span style="font-weight:700;color:var(--brown2);font-size:.9rem;">${diff.toUpperCase()}</span>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="mj1TimerBar" style="width:100%"></div></div>
+    <p class="mj1-prompt">Elige la palabra correcta</p>
+    <div class="mj1-scene" id="mj1Scene">
+      <div class="mj1-water" id="mj1Water"></div>
+      <div class="mj1-character" id="mj1Char">${svgPersonaje('normal')}</div>
+      <div class="mj1-burbujas" id="mj1Burbujas"></div>
+      <div class="mj1-ghost" id="mj1Ghost"><i class="fas fa-ghost" style="color:rgba(255,255,255,.8)"></i></div>
+    </div>
+    <div class="mj1-options" id="mj1Options"></div>
+  `;
+
+  cargarPreguntaMJ1();
+}
+
+function cargarPreguntaMJ1() {
+  const s = mj1State;
+  if (s.idx >= s.totalPreg) { terminarMJ1(); return; }
+
+  s.respondido = false;
+  s.aguaPct = 0;
+  const p = s.preguntas[s.idx];
+  const opts = mezclar(p.o);
+
+  document.getElementById('mj1Water').style.height = '0%';
+  document.getElementById('mj1Char').style.opacity = '1';
+  document.getElementById('mj1Char').innerHTML = svgPersonaje('preocupado');
+  document.getElementById('mj1Ghost').classList.remove('show');
+  document.getElementById('mj1Burbujas').innerHTML = '';
+  document.getElementById('mj1TimerBar').style.width = '100%';
+  document.getElementById('mj1TimerBar').classList.remove('danger');
+
+  const optsHtml = opts.map((op, i) => `<button class="opt-btn" onclick="responderMJ1(this,'${op.replace(/'/g, "\\'")}','${p.c.replace(/'/g, "\\'")}')">${op}</button>`).join('');
+  document.getElementById('mj1Options').innerHTML = optsHtml;
+
+  // Timer: 15 segundos
+  let tiempoRestante = 15000;
+  const inicio = Date.now();
+  clearInterval(s.timerID);
+  clearInterval(s.waterID);
+
+  s.timerID = setInterval(() => {
+    const elapsed = Date.now() - inicio;
+    const pct = Math.max(0, 1 - elapsed / 15000);
+    document.getElementById('mj1TimerBar').style.width = (pct * 100) + '%';
+    if (pct < 0.3) document.getElementById('mj1TimerBar').classList.add('danger');
+    if (elapsed >= 15000 && !s.respondido) {
+      clearInterval(s.timerID);
+      clearInterval(s.waterID);
+      falloMJ1();
+    }
+  }, 50);
+
+  // Agua sube
+  s.waterID = setInterval(() => {
+    if (s.respondido) return;
+    const elapsed = Date.now() - inicio;
+    s.aguaPct = Math.min(95, (elapsed / 15000) * 95);
+    document.getElementById('mj1Water').style.height = s.aguaPct + '%';
+    if (s.aguaPct > 60) {
+      document.getElementById('mj1Char').innerHTML = svgPersonaje('asustado');
+    }
+  }, 50);
+}
+
+function responderMJ1(btn, elegida, correcta) {
+  const s = mj1State;
+  if (s.respondido) return;
+  s.respondido = true;
+  clearInterval(s.timerID);
+  clearInterval(s.waterID);
+
+  const botones = document.querySelectorAll('#mj1Options .opt-btn');
+  botones.forEach(b => b.onclick = null);
+
+  if (elegida === correcta) {
+    btn.classList.add('correct');
+    document.getElementById('mj1Char').innerHTML = svgPersonaje('feliz');
+    document.getElementById('mj1Water').style.height = '0%';
+    s.aciertos++;
+    agregarPuntos(s.ptsCorrecto);
+    mostrarToast('Correcto', 'var(--green)');
+  } else {
+    btn.classList.add('wrong');
+    botones.forEach(b => { if (b.textContent === correcta) b.classList.add('reveal-correct'); });
+    falloMJ1();
+  }
+  setTimeout(() => { s.idx++; cargarPreguntaMJ1(); }, 1500);
+}
+
+function falloMJ1() {
+  const s = mj1State;
+  s.fallos++;
+  agregarPuntos(s.ptsPenalty);
+  mostrarToast('Incorrecto', 'var(--red)');
+  document.getElementById('mj1Water').style.height = '100%';
+  document.getElementById('mj1Char').style.opacity = '0';
+  const ghost = document.getElementById('mj1Ghost');
+  ghost.classList.add('show');
+  // Burbujas
+  const bubContainer = document.getElementById('mj1Burbujas');
+  for (let i = 0; i < 5; i++) {
+    const b = document.createElement('div');
+    b.className = 'burbuja';
+    b.style.left = (30 + Math.random() * 40) + '%';
+    b.style.bottom = (20 + Math.random() * 30) + '%';
+    b.style.animationDelay = (Math.random() * .8) + 's';
+    bubContainer.appendChild(b);
+  }
+  const botones = document.querySelectorAll('#mj1Options .opt-btn');
+  const p = s.preguntas[s.idx];
+  botones.forEach(b => { if (b.textContent === p.c) b.classList.add('reveal-correct'); });
+}
+
+function terminarMJ1() {
+  estado.partidas.buscaErrores[mj1State.diff]++;
+  guardarEstado();
+  mostrarResultados('Busca los errores', mj1State.aciertos, mj1State.fallos, mj1State.aciertos * mj1State.ptsCorrecto + mj1State.fallos * mj1State.ptsPenalty, mj1State.diff);
+}
+
+// ==========================================
+// MINIJUEGO 2: ALQUIMIA DE LA GRAMÁTICA
+// ==========================================
+let mj2State = {};
+
+function iniciarMJ2(diff) {
+  const preguntas = mezclar(P_ALQUIMIA.filter(p => p.d === diff));
+  const ptsCorrecto = diff === 'sencillo' ? 150 : diff === 'normal' ? 300 : 500;
+  const ptsPenalty = diff === 'sencillo' ? -40 : diff === 'normal' ? -80 : -150;
+  const maxOcultar = diff === 'sencillo' ? 2 : diff === 'normal' ? 2 : 3;
+  const tiempoTotal = 180; // 3 minutos
+
+  mj2State = { diff, preguntas, idx: 0, aciertos: 0, fallos: 0, ptsCorrecto, ptsPenalty, maxOcultar, vecesOcultado: 0, tiempoTotal, tiempoRestante: tiempoTotal, respondido: false, timerID: null, cycleID: null, cycleState: 0 };
+
+  app.innerHTML = `
+    <div class="score-float" id="scoreFloat">${estado.puntos} pts</div>
+    <div class="game-header">
+      <button class="btn-back" onclick="confirmarSalir()"><i class="fas fa-arrow-left"></i> Salir</button>
+      <h2><i class="fas fa-flask"></i> Alquimia de la gramatica</h2>
+      <span id="mj2TimerText" style="font-weight:700;color:var(--brown2);font-size:.9rem;">3:00</span>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="mj2TimerBar" style="width:100%"></div></div>
+    <div class="mj2-container">
+      <div class="mj2-sentence" id="mj2Sentence"></div>
+      <div class="mj2-cauldron" id="mj2Cauldron">${svgCaldero('#9C27B0')}</div>
+      <div class="mj2-options" id="mj2Options"></div>
+    </div>
+  `;
+
+  cargarPreguntaMJ2();
+  iniciarTimerMJ2();
+  iniciarCicloMJ2();
+}
+
+function cargarPreguntaMJ2() {
+  const s = mj2State;
+  if (s.idx >= s.preguntas.length) { s.idx = 0; s.preguntas = mezclar(s.preguntas); }
+  s.respondido = false;
+  const p = s.preguntas[s.idx];
+  const opts = mezclar(p.o);
+
+  document.getElementById('mj2Sentence').textContent = p.s;
+  document.getElementById('mj2Sentence').classList.remove('blur', 'expanded');
+
+  const optsHtml = opts.map((op, i) => `<button class="opt-btn fade-in" style="animation-delay:${i * .1}s" onclick="responderMJ2(this,${i},${p.r})">${op}</button>`).join('');
+  document.getElementById('mj2Options').innerHTML = optsHtml;
+}
+
+function responderMJ2(btn, elegidaIdx, correctaIdx) {
+  const s = mj2State;
+  if (s.respondido) return;
+  s.respondido = true;
+
+  const botones = document.querySelectorAll('#mj2Options .opt-btn');
+  botones.forEach(b => b.onclick = null);
+
+  if (elegidaIdx === correctaIdx) {
+    btn.classList.add('correct');
+    s.aciertos++;
+    agregarPuntos(s.ptsCorrecto);
+    mostrarToast('Correcto', 'var(--green)');
+    cambiarColorCaldero('#4CAF50');
+    mostrarDropCaldero(btn.textContent);
+  } else {
+    btn.classList.add('wrong');
+    botones[correctaIdx].classList.add('reveal-correct');
+    s.fallos++;
+    agregarPuntos(s.ptsPenalty);
+    mostrarToast('Incorrecto', 'var(--red)');
+    cambiarColorCaldero('#F44336');
+  }
+
+  setTimeout(() => { s.idx++; cargarPreguntaMJ2(); }, 1200);
+}
+
+function cambiarColorCaldero(color) {
+  const cauldron = document.getElementById('mj2Cauldron');
+  if (cauldron) cauldron.innerHTML = svgCaldero(color);
+  setTimeout(() => {
+    const c2 = document.getElementById('mj2Cauldron');
+    if (c2) c2.innerHTML = svgCaldero('#9C27B0');
+  }, 1200);
+}
+
+function mostrarDropCaldero(palabra) {
+  const cont = document.querySelector('.mj2-cauldron');
+  if (!cont) return;
+  const drop = document.createElement('div');
+  drop.className = 'cauldron-word-drop';
+  drop.textContent = palabra;
+  cont.appendChild(drop);
+  setTimeout(() => drop.remove(), 700);
+}
+
+function iniciarTimerMJ2() {
+  const s = mj2State;
+  clearInterval(s.timerID);
+  s.timerID = setInterval(() => {
+    s.tiempoRestante--;
+    if (s.tiempoRestante <= 0) {
+      clearInterval(s.timerID);
+      clearInterval(s.cycleID);
+      terminarMJ2();
+      return;
+    }
+    const min = Math.floor(s.tiempoRestante / 60);
+    const seg = s.tiempoRestante % 60;
+    const el = document.getElementById('mj2TimerText');
+    if (el) el.textContent = min + ':' + (seg < 10 ? '0' : '') + seg;
+    const bar = document.getElementById('mj2TimerBar');
+    if (bar) {
+      const pct = (s.tiempoRestante / s.tiempoTotal) * 100;
+      bar.style.width = pct + '%';
+      if (pct < 20) bar.classList.add('danger'); else bar.classList.remove('danger');
+    }
+  }, 1000);
+}
+
+function iniciarCicloMJ2() {
+  const s = mj2State;
+  clearInterval(s.cycleID);
+  // Ciclo: cada 5s blur -> clear, expandir, mantener 10s, repetir
+  // Además: ocultar opciones maxOcultar veces durante el juego
+  s.cycleState = 0;
+  const totalCycle = 15000; // 15 segundos por ciclo completo
+
+  s.cycleID = setInterval(() => {
+    s.cycleState = (s.cycleState + 1) % 3;
+    const sentence = document.getElementById('mj2Sentence');
+    const opts = document.querySelectorAll('#mj2Options .opt-btn');
+
+    if (s.cycleState === 0) {
+      // Blur
+      if (sentence) sentence.classList.add('blur');
+      opts.forEach(o => o.style.filter = 'blur(3px)');
+    } else if (s.cycleState === 1) {
+      // Clear + expandir
+      if (sentence) { sentence.classList.remove('blur'); sentence.classList.add('expanded'); }
+      opts.forEach(o => o.style.filter = 'none');
+    } else {
+      // Mantener visible, quitar expanded
+      if (sentence) sentence.classList.remove('expanded');
+      opts.forEach(o => o.style.filter = 'none');
+
+      // Probabilidad de ocultar opciones
+      if (s.vecesOcultado < s.maxOcultar && Math.random() < 0.4 && !s.respondido) {
+        ocultarOpcionesTemp();
+      }
+    }
+  }, 5000);
+}
+
+function ocultarOpcionesTemp() {
+  const s = mj2State;
+  s.vecesOcultado++;
+  const opts = document.querySelectorAll('#mj2Options .opt-btn');
+  const activos = Array.from(opts).filter(o => !o.classList.contains('hidden-opt') && !o.classList.contains('correct') && !o.classList.contains('wrong'));
+  if (activos.length <= 1) return;
+
+  // Ocultar 1-2 opciones por 3 segundos
+  const numOcultar = Math.min(activos.length - 1, Math.random() < 0.5 ? 1 : 2);
+  const aOcultar = mezclar(activos).slice(0, numOcultar);
+
+  aOcultar.forEach(o => o.classList.add('hidden-opt'));
+  setTimeout(() => {
+    aOcultar.forEach(o => { if (o) o.classList.remove('hidden-opt'); });
+  }, 3000);
+}
+
+function terminarMJ2() {
+  estado.partidas.alquimia[mj2State.diff]++;
+  guardarEstado();
+  const ptsNetos = mj2State.aciertos * mj2State.ptsCorrecto + mj2State.fallos * mj2State.ptsPenalty;
+  mostrarResultados('Alquimia de la gramatica', mj2State.aciertos, mj2State.fallos, ptsNetos, mj2State.diff);
+}
+
+// ==========================================
+// MINIJUEGO 3: ¿QUIERES SER LINGÜISTA?
+// ==========================================
+let mj3State = {};
+
+function iniciarMJ3(diff) {
+  const preguntas = mezclar(P_LINGUISTA.filter(p => p.d === diff));
+  const ptsCorrecto = 1000;
+  const ptsPenalty = diff === 'sencillo' ? -100 : diff === 'normal' ? -200 : -300;
+  const totalPreg = 4;
+
+  // En legendario: más probabilidad de mostrar letras, menos de eliminar
+  const probEliminar = diff === 'legendario' ? 0.25 : 0.7;
+
+  mj3State = { diff, preguntas, idx: 0, aciertos: 0, fallos: 0, ptsCorrecto, ptsPenalty, totalPreg, pistaUsada: false, probEliminar, respondido: false };
+
+  app.innerHTML = `
+    <div class="score-float" id="scoreFloat">${estado.puntos} pts</div>
+    <div class="game-header">
+      <button class="btn-back" onclick="confirmarSalir()"><i class="fas fa-arrow-left"></i> Salir</button>
+      <h2><i class="fas fa-brain"></i> Quieres ser linguista?</h2>
+      <span style="font-weight:700;color:var(--brown2);font-size:.9rem;">${diff.toUpperCase()}</span>
+    </div>
+    <div class="mj3-progress" id="mj3Progress">${Array.from({length:totalPreg},(_,i)=>`<div class="mj3-dot ${i===0?'active':''}"></div>`).join('')}</div>
+    <div class="mj3-question" id="mj3Question"><p></p></div>
+    <div class="mj3-options" id="mj3Options"></div>
+    <div class="text-center mt-2">
+      <button class="hint-btn" id="mj3HintBtn" onclick="usarPistaMJ3()"><i class="fas fa-lightbulb"></i> Usar pista</button>
+    </div>
+  `;
+
+  cargarPreguntaMJ3();
+}
+
+function cargarPreguntaMJ3() {
+  const s = mj3State;
+  if (s.idx >= s.totalPreg) { terminarMJ3(); return; }
+
+  s.respondido = false;
+  s.pistaUsada = false;
+  const p = s.preguntas[s.idx];
+
+  // Actualizar progreso
+  const dots = document.querySelectorAll('#mj3Progress .mj3-dot');
+  dots.forEach((d, i) => {
+    d.className = 'mj3-dot';
+    if (i < s.idx) d.classList.add(s.resultados ? s.resultados[i] : '');
+    if (i === s.idx) d.classList.add('active');
+  });
+
+  document.getElementById('mj3Question').innerHTML = `<p>${p.q}</p>`;
+  const opts = p.o.map((op, i) => `<button class="opt-btn" data-idx="${i}" onclick="responderMJ3(this,${i},${p.r})">${op}</button>`).join('');
+  document.getElementById('mj3Options').innerHTML = opts;
+  document.getElementById('mj3HintBtn').disabled = false;
+}
+
+function responderMJ3(btn, elegidaIdx, correctaIdx) {
+  const s = mj3State;
+  if (s.respondido) return;
+  s.respondido = true;
+
+  const botones = document.querySelectorAll('#mj3Options .opt-btn');
+  botones.forEach(b => b.onclick = null);
+  document.getElementById('mj3HintBtn').disabled = true;
+
+  if (!s.resultados) s.resultados = [];
+
+  if (elegidaIdx === correctaIdx) {
+    btn.classList.add('correct');
+    s.aciertos++;
+    s.resultados.push('done-ok');
+    agregarPuntos(s.ptsCorrecto);
+    mostrarToast('Correcto', 'var(--green)');
+  } else {
+    btn.classList.add('wrong');
+    botones[correctaIdx].classList.add('reveal-correct');
+    s.fallos++;
+    s.resultados.push('done-fail');
+    agregarPuntos(s.ptsPenalty);
+    mostrarToast('Incorrecto', 'var(--red)');
+  }
+
+  setTimeout(() => { s.idx++; cargarPreguntaMJ3(); }, 1500);
+}
+
+function usarPistaMJ3() {
+  const s = mj3State;
+  if (s.pistaUsada || s.respondido) return;
+  s.pistaUsada = true;
+  document.getElementById('mj3HintBtn').disabled = true;
+
+  const p = s.preguntas[s.idx];
+  const botones = document.querySelectorAll('#mj3Options .opt-btn');
+
+  if (Math.random() < s.probEliminar) {
+    // Eliminar 2 opciones incorrectas
+    const incorrectos = Array.from(botones).filter(b => parseInt(b.dataset.idx) !== p.r && !b.classList.contains('eliminated'));
+    const aEliminar = mezclar(incorrectos).slice(0, Math.min(2, incorrectos.length));
+    aEliminar.forEach(b => b.classList.add('eliminated'));
+    mostrarToast('Pista usada', 'var(--blue2)');
+  } else {
+    // Mostrar 1-2 letras de la respuesta correcta
+    const correcta = p.o[p.r];
+    const numLetras = Math.min(correcta.length, Math.random() < 0.5 ? 1 : 2);
+    const posiciones = [];
+    while (posiciones.length < numLetras) {
+      const pos = Math.floor(Math.random() * correcta.length);
+      if (!posiciones.includes(pos)) posiciones.push(pos);
+    }
+    const btnCorrecto = botones[p.r];
+    const hint = posiciones.map(pos => correcta[pos]).join(' ');
+    btnCorrecto.classList.add('letter-hint');
+    btnCorrecto.title = `Pista: contiene "${hint}"`;
+    mostrarToast('Pista: ' + hint, 'var(--blue2)');
+  }
+}
+
+function terminarMJ3() {
+  estado.partidas.linguista[mj3State.diff]++;
+  guardarEstado();
+  const ptsNetos = mj3State.aciertos * mj3State.ptsCorrecto + mj3State.fallos * mj3State.ptsPenalty;
+  mostrarResultados('Quieres ser linguista?', mj3State.aciertos, mj3State.fallos, ptsNetos, mj3State.diff);
+}
+
+// ==========================================
+// RESULTADOS
+// ==========================================
+function mostrarResultados(nombre, aciertos, fallos, ptsNetos, diff) {
+  const emoji = aciertos > fallos ? '&#127942;' : aciertos === fallos ? '&#128170;' : '&#128148;';
+  const mensaje = aciertos > fallos ? 'Buen trabajo' : aciertos === fallos ? 'Puedes mejorar' : 'Sigue practicando';
+  const color = aciertos > fallos ? 'var(--green)' : aciertos === fallos ? 'var(--yellow2)' : 'var(--red)';
+
+  app.innerHTML = `
+    <div class="resultados">
+      <span class="res-emoji">${emoji}</span>
+      <h2 style="color:${color}">${mensaje}</h2>
+      <p style="color:var(--brown2);font-size:.95rem;">${nombre} &mdash; ${diff.toUpperCase()}</p>
+      <div class="res-puntos">${ptsNetos >= 0 ? '+' : ''}${ptsNetos} pts</div>
+      <div class="res-stats">
+        <div>Correctas: <span style="color:var(--green)">${aciertos}</span></div>
+        <div>Incorrectas: <span style="color:var(--red)">${fallos}</span></div>
+        <div>Total acumulado: <span>${estado.puntos} puntos</span></div>
+        <div>Nivel actual: <span>${estado.nivel}</span></div>
+      </div>
+      <button class="btn-retry" onclick="mostrarInicio()">Volver al inicio</button>
+    </div>
+  `;
+}
+
+// ==========================================
+// SALIR CONFIRMACIÓN
+// ==========================================
+function confirmarSalir() {
+  clearInterval(mj1State.timerID);
+  clearInterval(mj1State.waterID);
+  clearInterval(mj2State.timerID);
+  clearInterval(mj2State.cycleID);
+  mostrarInicio();
+}
+
+// ==========================================
+// INICIALIZACIÓN
+// ==========================================
+cargarEstado();
+crearDecoFondo();
+mostrarInicio();
+
+// Cerrar modal al clic fuera
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) ocultarModal();
+});
+
+// Accesibilidad: Enter en cards
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && document.activeElement.classList.contains('card')) {
+    document.activeElement.click();
+  }
+});
+</script>
+</body>
+</html>
